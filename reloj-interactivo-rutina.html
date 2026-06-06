@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive Routine Clock</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2433;
+      --muted: #667085;
+      --line: #d8dee9;
+      --paper: #fbfcff;
+      --panel: #ffffff;
+      --blue: #2563eb;
+      --green: #0f9f6e;
+      --yellow: #f5b700;
+      --red: #e5484d;
+      --shadow: 0 18px 50px rgba(31, 42, 68, 0.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(37, 99, 235, 0.08), transparent 38%),
+        linear-gradient(315deg, rgba(15, 159, 110, 0.09), transparent 42%),
+        #f2f5fa;
+    }
+
+    main {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0;
+      display: grid;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 4px 0 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 3rem);
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 1px 0 rgba(31, 42, 68, 0.05);
+    }
+
+    button:hover {
+      border-color: #9aa7bd;
+    }
+
+    .primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: white;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(310px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .clock-wrap, .editor, .sentences {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(216, 222, 233, 0.95);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .clock-wrap {
+      padding: 18px;
+    }
+
+    .clock {
+      position: relative;
+      width: min(100%, 660px);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, #fff 0 8%, transparent 8.4%),
+        conic-gradient(from -15deg,
+          rgba(37, 99, 235, 0.16) 0deg 30deg,
+          rgba(15, 159, 110, 0.16) 30deg 60deg,
+          rgba(245, 183, 0, 0.2) 60deg 90deg,
+          rgba(229, 72, 77, 0.14) 90deg 120deg,
+          rgba(37, 99, 235, 0.12) 120deg 150deg,
+          rgba(15, 159, 110, 0.14) 150deg 180deg,
+          rgba(245, 183, 0, 0.16) 180deg 210deg,
+          rgba(229, 72, 77, 0.12) 210deg 240deg,
+          rgba(37, 99, 235, 0.15) 240deg 270deg,
+          rgba(15, 159, 110, 0.16) 270deg 300deg,
+          rgba(245, 183, 0, 0.18) 300deg 330deg,
+          rgba(229, 72, 77, 0.13) 330deg 360deg);
+      border: 12px solid #ffffff;
+      outline: 1px solid var(--line);
+      overflow: visible;
+    }
+
+    .clock::before {
+      content: "";
+      position: absolute;
+      inset: 11%;
+      border: 1px solid rgba(102, 112, 133, 0.2);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .tick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2px;
+      height: 48%;
+      transform-origin: 50% 0;
+      pointer-events: none;
+    }
+
+    .tick::after {
+      content: "";
+      display: block;
+      width: 2px;
+      height: 11px;
+      background: rgba(29, 36, 51, 0.45);
+      margin: 4px auto 0;
+    }
+
+    .number {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.06rem;
+      color: #1f2937;
+      pointer-events: none;
+    }
+
+    .activity {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 38px;
+      min-height: 38px;
+      margin: 0;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 8px 18px rgba(31, 42, 68, 0.1);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 5px;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .activity:hover, .activity.active {
+      border-color: var(--blue);
+      background: white;
+    }
+
+    .activity .icon {
+      font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+      line-height: 1;
+    }
+
+    .activity .time {
+      margin-top: 4px;
+      display: none;
+      font-size: 0.58rem;
+      line-height: 1.02;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .activity .label {
+      display: none;
+    }
+
+    .hand {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 5px;
+      height: 34%;
+      background: #111827;
+      border-radius: 99px;
+      transform-origin: 50% 100%;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+      pointer-events: none;
+    }
+
+    .minute {
+      height: 42%;
+      width: 3px;
+      background: var(--red);
+    }
+
+    .pin {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+      border-radius: 50%;
+      background: var(--red);
+      border: 4px solid white;
+      box-shadow: 0 3px 10px rgba(31, 42, 68, 0.25);
+    }
+
+    .side {
+      display: grid;
+      gap: 18px;
+    }
+
+    .editor, .sentences {
+      padding: 16px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.12rem;
+    }
+
+    .selected-card {
+      display: grid;
+      gap: 12px;
+    }
+
+    .big-preview {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+    }
+
+    .big-icon {
+      width: 74px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: white;
+      border: 1px solid var(--line);
+      font-size: 2.2rem;
+    }
+
+    .sentence {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.3;
+      font-size: 1.18rem;
+    }
+
+    .support-text {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: white;
+      color: var(--ink);
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .sentence-list {
+      display: grid;
+      gap: 8px;
+      max-height: 360px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .sentence-row {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: start;
+      cursor: pointer;
+    }
+
+    .sentence-row.active {
+      border-color: var(--blue);
+      background: #eef4ff;
+    }
+
+    .sentence-row span {
+      font-size: 1.35rem;
+    }
+
+    .sentence-row strong {
+      display: block;
+      line-height: 1.25;
+    }
+
+    .sentence-row small {
+      color: var(--muted);
+    }
+
+    @media print {
+      body {
+        background: white;
+      }
+
+      header, .editor, .actions {
+        display: none;
+      }
+
+      main, .layout {
+        display: block;
+        width: 100%;
+      }
+
+      .clock-wrap, .sentences {
+        box-shadow: none;
+        border: 0;
+      }
+
+      .sentence-list {
+        max-height: none;
+        overflow: visible;
+      }
+    }
+
+    @media (max-width: 860px) {
+      header, .layout {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: start;
+      }
+    }
+
+    @media (max-width: 520px) {
+      main {
+        width: min(100% - 18px, 1180px);
+        padding: 12px 0;
+      }
+
+      .clock-wrap, .editor, .sentences {
+        padding: 10px;
+      }
+
+      .activity {
+        width: 32px;
+        min-height: 32px;
+        padding: 3px;
+      }
+
+      .activity .icon {
+        font-size: 1rem;
+      }
+
+      .activity .label,
+      .activity .time {
+        display: none;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>My Study and Work Routine Clock</h1>
+        <p class="subtitle">My weekday routine in American English.</p>
+      </div>
+      <div class="actions">
+        <button id="speakBtn" class="primary" type="button">Listen</button>
+        <button id="printBtn" type="button">Print</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <section class="layout" aria-label="Interactive routine clock">
+      <div class="clock-wrap">
+        <div class="clock" id="clock" aria-label="Clock with routine activities"></div>
+      </div>
+
+      <div class="side">
+        <section class="editor" aria-label="Edit activity">
+          <h2>Selected Activity</h2>
+          <div class="selected-card">
+            <div class="big-preview">
+              <div class="big-icon" id="previewIcon" aria-hidden="true"></div>
+              <div>
+                <p class="sentence" id="previewSentence"></p>
+                <p class="support-text" id="previewTime"></p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <label>
+                Time
+                <input id="timeInput" type="time" step="300">
+              </label>
+              <label>
+                Picture
+                <select id="iconInput">
+                  <option value="🌅">Wake up</option>
+                  <option value="🧼">Get ready</option>
+                  <option value="🚌">Bus</option>
+                  <option value="🏢">Workplace</option>
+                  <option value="💼">Work</option>
+                  <option value="📚">Study</option>
+                  <option value="🍽️">Lunch</option>
+                  <option value="⏳">Free time</option>
+                  <option value="💻">Tasks</option>
+                  <option value="✅">Finish</option>
+                  <option value="📝">Notes</option>
+                  <option value="📖">Reading</option>
+                  <option value="🏠">Home</option>
+                  <option value="🌙">Sleep</option>
+                </select>
+              </label>
+              <label class="full">
+                English sentence
+                <input id="sentenceInput" type="text" autocomplete="off">
+              </label>
+              <label class="full">
+                Time in English
+                <input id="spokenTimeInput" type="text" autocomplete="off">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="sentences" aria-label="Sentence list">
+          <h2>Practice Sentences</h2>
+          <div class="sentence-list" id="sentenceList"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const defaultActivities = [
+      { time: "04:30", icon: "🌅", sentence: "At four thirty I wake up.", spokenTime: "four thirty", displayAngle: 140, displayRadius: 18 },
+      { time: "04:40", icon: "🧼", sentence: "At four forty I take a shower.", spokenTime: "four forty", displayAngle: 155, displayRadius: 36 },
+      { time: "05:55", icon: "🚌", sentence: "At five fifty-five I leave to catch the bus.", spokenTime: "five fifty-five", displayAngle: 185, displayRadius: 22 },
+      { time: "07:30", icon: "🏢", sentence: "At seven thirty I arrive at work.", spokenTime: "seven thirty", displayAngle: 220, displayRadius: 36 },
+      { time: "08:00", icon: "💼", sentence: "At eight o'clock I start working.", spokenTime: "eight o'clock", displayAngle: 250, displayRadius: 22 },
+      { time: "12:45", icon: "💻", sentence: "At twelve forty-five I finish my morning work.", spokenTime: "twelve forty-five", displayAngle: 20, displayRadius: 36 },
+      { time: "12:50", icon: "🍽️", sentence: "At twelve fifty I have lunch and free time.", spokenTime: "twelve fifty", displayAngle: 42, displayRadius: 22 },
+      { time: "14:00", icon: "⏳", sentence: "At two o'clock I have free time.", spokenTime: "two o'clock", displayAngle: 75, displayRadius: 36 },
+      { time: "16:15", icon: "✅", sentence: "At four fifteen I finish my workday.", spokenTime: "four fifteen", displayAngle: 105, displayRadius: 36 },
+      { time: "16:20", icon: "🚌", sentence: "At four twenty I take the bus home.", spokenTime: "four twenty", displayAngle: 120, displayRadius: 9 },
+      { time: "18:30", icon: "📚", sentence: "At six thirty I study.", spokenTime: "six thirty", displayAngle: 200, displayRadius: 38 },
+      { time: "21:00", icon: "📖", sentence: "At nine o'clock I finish studying.", spokenTime: "nine o'clock", displayAngle: 270, displayRadius: 36 },
+      { time: "22:00", icon: "🌙", sentence: "At ten o'clock I go to bed.", spokenTime: "ten o'clock", displayAngle: 315, displayRadius: 22 }
+    ];
+
+    const storageKey = "routineClockActivitiesEnglishV10";
+    let activities = JSON.parse(localStorage.getItem(storageKey) || "null") || defaultActivities;
+    let selectedIndex = 0;
+
+    const clock = document.querySelector("#clock");
+    const sentenceList = document.querySelector("#sentenceList");
+    const previewIcon = document.querySelector("#previewIcon");
+    const previewSentence = document.querySelector("#previewSentence");
+    const previewTime = document.querySelector("#previewTime");
+    const timeInput = document.querySelector("#timeInput");
+    const iconInput = document.querySelector("#iconInput");
+    const sentenceInput = document.querySelector("#sentenceInput");
+    const spokenTimeInput = document.querySelector("#spokenTimeInput");
+
+    const hourWords = [
+      "twelve", "one", "two", "three", "four", "five",
+      "six", "seven", "eight", "nine", "ten", "eleven"
+    ];
+
+    const minuteWords = [
+      "oh zero", "oh one", "oh two", "oh three", "oh four", "oh five",
+      "oh six", "oh seven", "oh eight", "oh nine", "ten", "eleven",
+      "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+      "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two",
+      "twenty-three", "twenty-four", "twenty-five", "twenty-six",
+      "twenty-seven", "twenty-eight", "twenty-nine", "thirty",
+      "thirty-one", "thirty-two", "thirty-three", "thirty-four",
+      "thirty-five", "thirty-six", "thirty-seven", "thirty-eight",
+      "thirty-nine", "forty", "forty-one", "forty-two", "forty-three",
+      "forty-four", "forty-five", "forty-six", "forty-seven",
+      "forty-eight", "forty-nine", "fifty", "fifty-one", "fifty-two",
+      "fifty-three", "fifty-four", "fifty-five", "fifty-six",
+      "fifty-seven", "fifty-eight", "fifty-nine"
+    ];
+
+    function timeToAngle(time) {
+      const [hours, minutes] = time.split(":").map(Number);
+      return ((hours % 12) * 30) + (minutes * 0.5);
+    }
+
+    function timeToLabel(time) {
+      const [hours, minutes] = time.split(":").map(Number);
+      const hour12 = hours % 12 || 12;
+      return `${hour12}:${String(minutes).padStart(2, "0")}`;
+    }
+
+    function timeToEnglish(time) {
+      const [hours, minutes] = time.split(":").map(Number);
+      const hour = hourWords[hours % 12];
+      if (minutes === 0) return `${hour} o'clock`;
+      return `${hour} ${minuteWords[minutes]}`;
+    }
+
+    function actionFromSentence(sentence) {
+      const match = sentence.match(/^At\s+.*?\s+I\s+(.+?)\.?$/i);
+      return match ? match[1] : sentence.replace(/^I\s+/i, "").replace(/\s+At\s+.*$/i, "").replace(/\.$/, "");
+    }
+
+    function sentenceFor(activity) {
+      const action = actionFromSentence(activity.sentence);
+      const spokenTime = activity.spokenTime || timeToEnglish(activity.time);
+      return `At ${spokenTime} I ${action}.`;
+    }
+
+    function normalizeActivity(activity) {
+      return {
+        ...activity,
+        spokenTime: activity.spokenTime || timeToEnglish(activity.time),
+        sentence: sentenceFor(activity)
+      };
+    }
+
+    function placeByAngle(element, angle, radiusPercent) {
+      const radians = (angle - 90) * Math.PI / 180;
+      const x = Math.cos(radians) * radiusPercent;
+      const y = Math.sin(radians) * radiusPercent;
+      element.style.left = `calc(50% + ${x}%)`;
+      element.style.top = `calc(50% + ${y}%)`;
+      element.style.transform = "translate(-50%, -50%)";
+    }
+
+    function saveActivities() {
+      localStorage.setItem(storageKey, JSON.stringify(activities.map(normalizeActivity)));
+    }
+
+    function renderClock() {
+      clock.innerHTML = "";
+
+      for (let i = 0; i < 12; i += 1) {
+        const tick = document.createElement("div");
+        tick.className = "tick";
+        tick.style.transform = `rotate(${i * 30}deg)`;
+        clock.appendChild(tick);
+
+        const number = document.createElement("div");
+        number.className = "number";
+        number.textContent = i === 0 ? "12" : String(i);
+        placeByAngle(number, i * 30, 41);
+        clock.appendChild(number);
+      }
+
+      activities.forEach((activity, index) => {
+        const item = document.createElement("button");
+        item.className = `activity${index === selectedIndex ? " active" : ""}`;
+        item.type = "button";
+        const normalizedSentence = sentenceFor(activity);
+        item.setAttribute("aria-label", normalizedSentence);
+        item.innerHTML = `
+          <div>
+            <div class="icon">${activity.icon}</div>
+            <div class="time">${activity.spokenTime || timeToEnglish(activity.time)}</div>
+            <div class="label">${normalizedSentence}</div>
+          </div>
+        `;
+        placeByAngle(item, activity.displayAngle ?? timeToAngle(activity.time), activity.displayRadius ?? 34);
+        item.addEventListener("click", () => selectActivity(index));
+        clock.appendChild(item);
+      });
+
+      const selected = activities[selectedIndex];
+      const angle = timeToAngle(selected.time);
+      const hourHand = document.createElement("div");
+      hourHand.className = "hand hour";
+      hourHand.style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
+      const minuteHand = document.createElement("div");
+      minuteHand.className = "hand minute";
+      const minuteAngle = Number(selected.time.split(":")[1]) * 6;
+      minuteHand.style.transform = `translate(-50%, -100%) rotate(${minuteAngle}deg)`;
+      const pin = document.createElement("div");
+      pin.className = "pin";
+      clock.append(hourHand, minuteHand, pin);
+    }
+
+    function renderList() {
+      sentenceList.innerHTML = "";
+      activities.forEach((activity, index) => {
+        const row = document.createElement("button");
+        row.className = `sentence-row${index === selectedIndex ? " active" : ""}`;
+        row.type = "button";
+        row.innerHTML = `
+          <span aria-hidden="true">${activity.icon}</span>
+          <div>
+            <strong>${sentenceFor(activity)}</strong>
+            <small>${activity.spokenTime || timeToEnglish(activity.time)}</small>
+          </div>
+        `;
+        row.addEventListener("click", () => selectActivity(index));
+        sentenceList.appendChild(row);
+      });
+    }
+
+    function renderEditor() {
+      const activity = activities[selectedIndex];
+      previewIcon.textContent = activity.icon;
+      previewSentence.textContent = sentenceFor(activity);
+      previewTime.textContent = `Time: ${activity.spokenTime || timeToEnglish(activity.time)}`;
+      timeInput.value = activity.time;
+      iconInput.value = activity.icon;
+      sentenceInput.value = sentenceFor(activity);
+      spokenTimeInput.value = activity.spokenTime || timeToEnglish(activity.time);
+    }
+
+    function selectActivity(index) {
+      selectedIndex = index;
+      renderAll();
+    }
+
+    function updateSelected(key, value) {
+      activities[selectedIndex] = normalizeActivity({ ...activities[selectedIndex], [key]: value });
+      saveActivities();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderClock();
+      renderEditor();
+      renderList();
+    }
+
+    timeInput.addEventListener("input", (event) => {
+      const spokenTime = timeToEnglish(event.target.value);
+      activities[selectedIndex] = normalizeActivity({
+        ...activities[selectedIndex],
+        time: event.target.value,
+        spokenTime
+      });
+      saveActivities();
+      renderAll();
+    });
+    iconInput.addEventListener("change", (event) => updateSelected("icon", event.target.value));
+    sentenceInput.addEventListener("input", (event) => updateSelected("sentence", event.target.value));
+    spokenTimeInput.addEventListener("input", (event) => updateSelected("spokenTime", event.target.value));
+
+    document.querySelector("#speakBtn").addEventListener("click", () => {
+      const text = sentenceFor(activities[selectedIndex]);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      const voices = window.speechSynthesis.getVoices();
+      utterance.voice = voices.find((voice) =>
+        voice.lang.startsWith("en") && /natural|online|google|microsoft|zira|jenny|aria/i.test(voice.name)
+      ) || voices.find((voice) => voice.lang.startsWith("en")) || null;
+      utterance.rate = 0.88;
+      utterance.pitch = 1;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    });
+
+    document.querySelector("#printBtn").addEventListener("click", () => window.print());
+
+    document.querySelector("#resetBtn").addEventListener("click", () => {
+      activities = defaultActivities.map((activity) => ({ ...activity }));
+      selectedIndex = 0;
+      saveActivities();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
